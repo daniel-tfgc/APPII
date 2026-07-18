@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Einkaufsliste</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <style>
+        body { overscroll-behavior-y: contain; background-color: #000000; }
+        .hidden { display: none !important; }
+        
+        /* Darkmode Dropdown Anpassungen */
+        select { color-scheme: dark; }
+        select option { background-color: #18181b; color: #d6d3d1; }
+    </style>
+</head>
+<body class="bg-black text-stone-300 font-sans h-screen w-screen overflow-hidden selection:bg-stone-700 selection:text-white">
+
+    <!-- SCREEN: LOGIN -->
+    <div id="screen-login" class="flex flex-col items-center justify-center h-full p-4">
+        <div class="bg-zinc-900 p-8 rounded-xl w-full max-w-sm text-center border border-zinc-800">
+            <h1 class="text-2xl font-light tracking-wide mb-8 text-stone-200">Gemeinsamer Einkauf</h1>
+            <input type="password" id="password-input" class="w-full bg-black border border-zinc-800 text-stone-200 placeholder-zinc-600 p-3 rounded-lg mb-4 focus:outline-none focus:border-stone-500 transition-colors" placeholder="Passwort eingeben">
+            <button onclick="doLogin()" class="w-full bg-stone-200 hover:bg-white text-black p-3 rounded-lg font-medium transition-colors">App öffnen</button>
+            <p id="login-error" class="text-red-400 mt-4 text-sm hidden">Falsches Passwort.</p>
+        </div>
+    </div>
+
+    <!-- SCREEN: MAIN APP -->
+    <div id="screen-main" class="hidden max-w-md mx-auto bg-black h-full flex flex-col relative border-x border-zinc-900">
+        
+        <!-- Header -->
+        <div class="bg-black p-4 flex justify-between items-center shrink-0 border-b border-zinc-800 z-10">
+            <h1 class="text-xl font-medium tracking-widest text-stone-200 uppercase text-sm">Einkaufsliste</h1>
+            <button onclick="doLogout()" class="text-xs text-zinc-500 hover:text-stone-300 transition-colors uppercase tracking-wider">Abmelden</button>
+        </div>
+
+        <!-- Listen-Bereich -->
+        <div class="p-4 flex-grow overflow-y-auto pb-52" id="list-container">
+            <p class="text-center text-zinc-600 mt-10 text-sm tracking-wide">Daten werden geladen...</p>
+        </div>
+
+        <!-- Eingabe-Bereich -->
+        <div class="absolute bottom-0 left-0 right-0 bg-black border-t border-zinc-800 p-4 shrink-0 pb-6">
+            
+            <!-- Priorität-Schalter -->
+            <div class="flex gap-2 mb-3">
+                <button id="btn-prio-normal" onclick="setPrio('normal')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-zinc-800 text-stone-200 border border-zinc-700">Normal</button>
+                <button id="btn-prio-important" onclick="setPrio('important')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800">Wichtig (!)</button>
+                <button id="btn-prio-stock" onclick="setPrio('stock')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800">Vorrat (V)</button>
+            </div>
+
+            <!-- Eingabefelder -->
+            <div class="flex gap-2 mb-3">
+                <select id="category-select" class="bg-zinc-900 border-zinc-800 text-stone-300 p-2 rounded-md w-1/3 text-sm border focus:outline-none focus:border-stone-500">
+                    <option value="Supermarkt">Supermarkt</option>
+                    <option value="Getränke">Getränke</option>
+                    <option value="Drogerie">Drogerie</option>
+                    <option value="Action">Action</option>
+                    <option value="Bauhaus">Bauhaus</option>
+                    <option value="Sonstiges">Sonstiges</option>
+                </select>
+                <input type="number" id="quantity-input" class="bg-zinc-900 border border-zinc-800 text-stone-300 p-2 rounded-md w-1/6 text-center focus:outline-none focus:border-stone-500" value="1" min="1">
+                <input type="text" id="item-input" class="bg-zinc-900 border border-zinc-800 text-stone-300 placeholder-zinc-600 p-2 rounded-md w-1/2 text-sm focus:outline-none focus:border-stone-500" placeholder="Was fehlt?">
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex gap-2 mb-3">
+                <button onclick="addItem()" class="w-2/3 bg-stone-200 hover:bg-white text-black p-2.5 rounded-md font-medium transition-colors">Auf die Liste</button>
+                <button onclick="clearChecked()" class="w-1/3 bg-black hover:bg-zinc-900 text-zinc-400 p-2.5 rounded-md font-medium text-sm border border-zinc-800 transition-colors">Aufräumen</button>
+            </div>
+
+            <!-- Legende / Kurz erklärt -->
+            <div class="mt-1 text-center">
+                <p class="text-[9px] text-zinc-500 uppercase tracking-widest font-semibold mb-0.5">Gut zu wissen</p>
+                <p class="text-[10px] text-zinc-600 leading-tight">Antippen zum Abhaken. <span class="text-red-400/70">Wichtig (!)</span> steht oben, <span class="text-amber-400/70">Vorrat (V)</span> darunter. Abgehaktes wandert nach unten.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURATION ---
+        const APP_PASSWORD = "ilovepork";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyA7kwSIHZUJvgDwcON-xSdWSSezR__GHU8",
+            authDomain: "appii2026.firebaseapp.com",
+            databaseURL: "https://appii2026-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "appii2026",
+            storageBucket: "appii2026.firebasestorage.app",
+            messagingSenderId: "456054403374",
+            appId: "1:456054403374:web:399ca2212858c3b0f0cabf"
+        };
+
+        // --- ZUSTAND ---
+        let db;
+        let listRef;
+        let shoppingList = {};
+        let currentPriority = 'normal';
+        
+        let collapsedCategories = JSON.parse(localStorage.getItem('collapsed_cats')) || {};
+
+        // --- AUTHENTIFIZIERUNG & INIT ---
+        function checkAuth() {
+            if (localStorage.getItem('auth_token') === APP_PASSWORD) {
+                document.getElementById('screen-login').classList.add('hidden');
+                document.getElementById('screen-main').classList.remove('hidden');
+                initFirebase();
+            } else {
+                document.getElementById('screen-login').classList.remove('hidden');
+                document.getElementById('screen-main').classList.add('hidden');
+            }
+        }
+
+        function doLogin() {
+            const pw = document.getElementById('password-input').value;
+            if (pw === APP_PASSWORD) {
+                localStorage.setItem('auth_token', pw);
+                document.getElementById('login-error').classList.add('hidden');
+                document.getElementById('password-input').value = "";
+                checkAuth();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function doLogout() {
+            localStorage.removeItem('auth_token');
+            checkAuth();
+        }
+
+        // --- FIREBASE LOGIK ---
+        function initFirebase() {
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                // Hier wurde der Name geändert, um eine komplett leere Liste zu erzwingen
+                listRef = db.ref('shopping_list_production');
+                
+                listRef.on('value', (snapshot) => {
+                    shoppingList = snapshot.val() || {};
+                    renderList();
+                });
+            }
+        }
+
+        // --- UI FUNKTIONEN (Prio) ---
+        function setPrio(prio) {
+            currentPriority = prio;
+            
+            const normalBtn = document.getElementById('btn-prio-normal');
+            const impBtn = document.getElementById('btn-prio-important');
+            const stockBtn = document.getElementById('btn-prio-stock');
+            
+            const inactiveClass = "flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800";
+            
+            [normalBtn, impBtn, stockBtn].forEach(btn => {
+                btn.className = inactiveClass;
+            });
+
+            if (prio === 'normal') {
+                normalBtn.className = "flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-zinc-800 text-stone-200 border border-zinc-700";
+            } else if (prio === 'important') {
+                impBtn.className = "flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-red-950/80 text-red-300 border border-red-900";
+            } else if (prio === 'stock') {
+                stockBtn.className = "flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-amber-950/80 text-amber-300 border border-amber-900/50";
+            }
+        }
+
+        // --- LISTEN LOGIK ---
+        function addItem() {
+            const input = document.getElementById('item-input');
+            const category = document.getElementById('category-select').value;
+            const quantityInput = document.getElementById('quantity-input');
+            
+            const text = input.value.trim();
+            const quantity = parseInt(quantityInput.value) || 1;
+
+            if (text === "") return;
+
+            listRef.push({
+                text: text,
+                category: category,
+                quantity: quantity,
+                priority: currentPriority,
+                checked: false,
+                timestamp: Date.now()
+            });
+
+            input.value = "";
+            quantityInput.value = "1";
+            setPrio('normal');
+            input.focus();
+        }
+
+        document.getElementById('item-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') addItem();
+        });
+
+        function toggleItem(id, currentStatus) {
+            listRef.child(id).update({ checked: !currentStatus });
+        }
+        
+        function deleteSingleItem(id, event) {
+            event.stopPropagation();
+            if(confirm("Diesen Artikel wirklich löschen?")) {
+                listRef.child(id).remove();
+            }
+        }
+
+        function clearChecked() {
+            if(confirm("Alle eingekauften Artikel löschen?")) {
+                for (const [id, item] of Object.entries(shoppingList)) {
+                    if (item.checked) {
+                        listRef.child(id).remove();
+                    }
+                }
+            }
+        }
+        
+        function toggleCategory(cat) {
+            collapsedCategories[cat] = !collapsedCategories[cat];
+            localStorage.setItem('collapsed_cats', JSON.stringify(collapsedCategories));
+            renderList();
+        }
+
+        // --- RENDER LOGIK ---
+        function renderList() {
+            const container = document.getElementById('list-container');
+            let html = '';
+            let itemsFound = false;
+
+            const categories = ["Supermarkt", "Getränke", "Drogerie", "Action", "Bauhaus", "Sonstiges"];
+            const prioWeight = { 'important': 1, 'normal': 2, 'stock': 3 };
+
+            categories.forEach(cat => {
+                const itemsInCat = Object.entries(shoppingList)
+                    .filter(([id, item]) => item.category === cat)
+                    .sort((a, b) => {
+                        if (a[1].checked !== b[1].checked) return a[1].checked ? 1 : -1;
+                        const prioA = prioWeight[a[1].priority || 'normal'];
+                        const prioB = prioWeight[b[1].priority || 'normal'];
+                        if (prioA !== prioB) return prioA - prioB;
+                        return a[1].text.localeCompare(b[1].text, 'de');
+                    });
+
+                if (itemsInCat.length > 0) {
+                    itemsFound = true;
+                    const isCollapsed = collapsedCategories[cat];
+                    const chevronClass = isCollapsed ? 'rotate-180' : '';
+                    
+                    html += `
+                        <div onclick="toggleCategory('${cat}')" class="flex justify-between items-center cursor-pointer mt-6 mb-3 border-b border-zinc-800 pb-2 text-stone-400 select-none">
+                            <h2 class="text-sm uppercase tracking-widest font-medium">${cat}</h2>
+                            <svg class="w-4 h-4 text-zinc-600 transform transition-transform duration-200 ${chevronClass}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                    `;
+
+                    if (!isCollapsed) {
+                        itemsInCat.forEach(([id, item]) => {
+                            const prio = item.priority || 'normal';
+                            
+                            let bgClass = "bg-zinc-900 border-zinc-800";
+                            if (item.checked) {
+                                bgClass = "bg-black border-zinc-900 opacity-40";
+                            } else if (prio === 'important') {
+                                bgClass = "bg-red-950/20 border-red-900/40"; 
+                            }
+                            
+                            const checkClass = item.checked ? "bg-emerald-800 border-emerald-800" : "border-zinc-700 bg-zinc-900";
+                            const textClass = item.checked ? "line-through text-zinc-600" : "text-stone-300 font-light";
+                            
+                            let prioBadge = '';
+                            if (prio === 'important') {
+                                const pClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-red-950 text-red-400 border-red-900/50";
+                                prioBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${pClass}">! WICHTIG</span>`;
+                            } else if (prio === 'stock') {
+                                const pClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-amber-950 text-amber-500 border-amber-900/50";
+                                prioBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${pClass}">V</span>`;
+                            }
+
+                            let qtyBadge = '';
+                            if (item.quantity && item.quantity > 1) {
+                                const qtyClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-zinc-800 text-stone-400 border-zinc-700";
+                                qtyBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${qtyClass}">${item.quantity}x</span>`;
+                            }
+
+                            let checkSvg = item.checked ? `<svg class="w-3.5 h-3.5 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>` : '';
+
+                            html += `
+                                <div class="flex items-center justify-between p-3 mb-2 border rounded-lg transition-all duration-200 ${bgClass}">
+                                    
+                                    <div class="flex items-center w-full cursor-pointer" onclick="toggleItem('${id}', ${item.checked})">
+                                        <div class="w-5 h-5 border-2 rounded-md shrink-0 flex items-center justify-center mr-3 transition-colors ${checkClass}">
+                                            ${checkSvg}
+                                        </div>
+                                        <div class="flex items-center flex-wrap gap-y-1">
+                                            ${prioBadge}
+                                            ${qtyBadge}
+                                            <span class="text-[15px] break-words ${textClass}">${item.text}</span>
+                                        </div>
+                                    </div>
+
+                                    <button onclick="deleteSingleItem('${id}', event)" class="p-2 ml-1 text-zinc-700 hover:text-red-500 transition-colors focus:outline-none shrink-0">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
+
+                                </div>
+                            `;
+                        });
+                    }
+                }
+            });
+
+            if (!itemsFound) {
+                html = '<div class="text-center text-zinc-600 mt-10 text-sm tracking-wide">Die Liste ist aktuell leer.</div>';
+            }
+            
+            container.innerHTML = html;
+        }
+
+        checkAuth();
+    </script>
+</body>
+</html>
