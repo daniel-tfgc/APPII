@@ -13,18 +13,20 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 
     <style>
+        /* Dynamische Höhe für mobile Browser-Leisten */
         body { overscroll-behavior-y: contain; background-color: #000000; }
         .hidden { display: none !important; }
-        select { color-scheme: dark; }
-        select option { background-color: #18181b; color: #d6d3d1; }
-        /* Verhindert scrollen wenn Modal offen ist */
         .modal-open { overflow: hidden; }
+        
+        /* Unsichtbare Scrollbar für die horizontalen Chips */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-black text-stone-300 font-sans h-screen w-screen overflow-hidden selection:bg-stone-700 selection:text-white">
+<body class="bg-black text-stone-300 font-sans h-[100dvh] w-screen overflow-hidden selection:bg-stone-700 selection:text-white flex flex-col">
 
     <!-- SCREEN: LOGIN -->
-    <div id="screen-login" class="flex flex-col items-center justify-center h-full p-4">
+    <div id="screen-login" class="flex flex-col items-center justify-center h-full p-4 flex-grow">
         <div class="bg-zinc-900 p-8 rounded-xl w-full max-w-sm text-center border border-zinc-800">
             <h1 class="text-2xl font-light tracking-wide mb-8 text-stone-200">Organisation</h1>
             <input type="password" id="password-input" class="w-full bg-black border border-zinc-800 text-stone-200 placeholder-zinc-600 p-3 rounded-lg mb-4 focus:outline-none focus:border-stone-500 transition-colors" placeholder="Passwort eingeben">
@@ -34,9 +36,10 @@
     </div>
 
     <!-- SCREEN: MAIN APP -->
-    <div id="screen-main" class="hidden max-w-md mx-auto bg-black h-full flex flex-col relative border-x border-zinc-900">
+    <!-- h-full und flex-col sorgen für perfekte Bildschirmaufteilung ohne absolute Positionierung -->
+    <div id="screen-main" class="hidden w-full max-w-md mx-auto bg-black h-full flex flex-col border-x border-zinc-900">
         
-        <!-- Header & Tabs -->
+        <!-- Header & Tabs (Immer oben, fixe Höhe) -->
         <div class="bg-black pt-4 px-4 pb-2 shrink-0 border-b border-zinc-800 z-10">
             <div class="flex justify-between items-center mb-4">
                 <h1 class="text-xl font-medium tracking-widest text-stone-200 uppercase text-sm">Haushalt</h1>
@@ -53,12 +56,16 @@
         <!-- ========================================== -->
         <!-- TAB 1: EINKAUFSLISTE -->
         <!-- ========================================== -->
-        <div id="view-list" class="flex-grow flex flex-col relative h-full">
-            <div class="p-4 flex-grow overflow-y-auto pb-64" id="list-container">
+        <div id="view-list" class="flex-grow flex flex-col overflow-hidden">
+            
+            <!-- Scrollbarer Listen-Bereich -->
+            <div class="flex-grow overflow-y-auto p-4" id="list-container">
                 <p class="text-center text-zinc-600 mt-10 text-sm tracking-wide">Daten werden geladen...</p>
             </div>
 
-            <div class="absolute bottom-0 left-0 right-0 bg-black border-t border-zinc-800 p-4 shrink-0 pb-6 shadow-[0_-10px_20px_rgba(0,0,0,0.5)]">
+            <!-- Eingabe-Bereich (Unten fixiert durch Flexbox, nicht mehr absolute!) -->
+            <div class="shrink-0 bg-black border-t border-zinc-800 p-4 pb-6 shadow-[0_-10px_20px_rgba(0,0,0,0.5)]">
+                
                 <!-- Priorität-Schalter -->
                 <div class="flex gap-2 mb-3">
                     <button id="btn-prio-normal" onclick="setPrio('normal')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-zinc-800 text-stone-200 border border-zinc-700">Normal</button>
@@ -66,23 +73,25 @@
                     <button id="btn-prio-stock" onclick="setPrio('stock')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800">Vorrat (V)</button>
                 </div>
 
+                <!-- Kategorie-Chips (Horizontal scrollbar, Mehrfachauswahl möglich) -->
+                <div class="flex gap-2 mb-3 overflow-x-auto hide-scrollbar pb-1" id="input-category-chips">
+                    <button id="chip-Supermarkt" onclick="toggleCat('Supermarkt')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-800 text-stone-200 border border-zinc-700 transition-colors">Supermarkt</button>
+                    <button id="chip-Getränke" onclick="toggleCat('Getränke')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors">Getränke</button>
+                    <button id="chip-Drogerie" onclick="toggleCat('Drogerie')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors">Drogerie</button>
+                    <button id="chip-Action" onclick="toggleCat('Action')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors">Action</button>
+                    <button id="chip-Bauhaus" onclick="toggleCat('Bauhaus')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors">Bauhaus</button>
+                    <button id="chip-Apotheke" onclick="toggleCat('Apotheke')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors">Apotheke</button>
+                    <button id="chip-Sonstiges" onclick="toggleCat('Sonstiges')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors">Sonstiges</button>
+                </div>
+
                 <!-- Eingabefelder -->
                 <div class="flex gap-2 mb-3">
-                    <select id="category-select" class="bg-zinc-900 border-zinc-800 text-stone-300 p-2 rounded-md w-1/3 text-sm border focus:outline-none focus:border-stone-500">
-                        <option value="Supermarkt">Supermarkt</option>
-                        <option value="Getränke">Getränke</option>
-                        <option value="Drogerie">Drogerie</option>
-                        <option value="Action">Action</option>
-                        <option value="Bauhaus">Bauhaus</option>
-                        <option value="Apotheke">Apotheke</option>
-                        <option value="Sonstiges">Sonstiges</option>
-                    </select>
-                    <input type="number" id="quantity-input" class="bg-zinc-900 border border-zinc-800 text-stone-300 p-2 rounded-md w-1/6 text-center focus:outline-none focus:border-stone-500" value="1" min="1">
-                    <input type="text" id="item-input" class="bg-zinc-900 border border-zinc-800 text-stone-300 placeholder-zinc-600 p-2 rounded-md w-1/2 text-sm focus:outline-none focus:border-stone-500" placeholder="Was fehlt?">
+                    <input type="number" id="quantity-input" class="bg-zinc-900 border border-zinc-800 text-stone-300 p-2 rounded-md w-1/5 text-center focus:outline-none focus:border-stone-500" value="1" min="1">
+                    <input type="text" id="item-input" class="bg-zinc-900 border border-zinc-800 text-stone-300 placeholder-zinc-600 p-2 rounded-md w-4/5 text-sm focus:outline-none focus:border-stone-500" placeholder="Was fehlt?">
                 </div>
 
                 <!-- Buttons -->
-                <div class="flex gap-2 mb-2">
+                <div class="flex gap-2 mb-1">
                     <button onclick="addItem()" class="w-2/3 bg-stone-200 hover:bg-white text-black p-2.5 rounded-md font-medium transition-colors">Auf die Liste</button>
                     <button onclick="clearChecked()" class="w-1/3 bg-black hover:bg-zinc-900 text-zinc-400 p-2.5 rounded-md font-medium text-sm border border-zinc-800 transition-colors">Aufräumen</button>
                 </div>
@@ -92,8 +101,8 @@
         <!-- ========================================== -->
         <!-- TAB 2: WOCHENPLAN -->
         <!-- ========================================== -->
-        <div id="view-plan" class="hidden flex-grow flex flex-col relative h-full">
-            <div class="p-4 flex-grow overflow-y-auto pb-24" id="plan-container">
+        <div id="view-plan" class="hidden flex-grow flex flex-col overflow-hidden">
+            <div class="flex-grow overflow-y-auto p-4" id="plan-container">
                 <!-- Wird per JS befüllt -->
             </div>
         </div>
@@ -118,20 +127,21 @@
                 <button id="edit-prio-stock" onclick="setEditPrio('stock')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all border">Vorrat</button>
             </div>
 
-            <div class="flex gap-2 mb-5">
-                <select id="edit-category" class="bg-black border-zinc-800 text-stone-300 p-2 rounded-md w-1/2 text-sm border focus:outline-none focus:border-stone-500">
-                    <option value="Supermarkt">Supermarkt</option>
-                    <option value="Getränke">Getränke</option>
-                    <option value="Drogerie">Drogerie</option>
-                    <option value="Action">Action</option>
-                    <option value="Bauhaus">Bauhaus</option>
-                    <option value="Apotheke">Apotheke</option>
-                    <option value="Sonstiges">Sonstiges</option>
-                </select>
-                <input type="number" id="edit-quantity" class="bg-black border border-zinc-800 text-stone-300 p-2 rounded-md w-1/4 text-center focus:outline-none focus:border-stone-500" min="1">
+            <!-- Modal Kategorien -->
+            <div class="flex flex-wrap gap-2 mb-4" id="edit-category-chips">
+                <button id="edit-chip-Supermarkt" onclick="toggleEditCat('Supermarkt')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Supermarkt</button>
+                <button id="edit-chip-Getränke" onclick="toggleEditCat('Getränke')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Getränke</button>
+                <button id="edit-chip-Drogerie" onclick="toggleEditCat('Drogerie')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Drogerie</button>
+                <button id="edit-chip-Action" onclick="toggleEditCat('Action')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Action</button>
+                <button id="edit-chip-Bauhaus" onclick="toggleEditCat('Bauhaus')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Bauhaus</button>
+                <button id="edit-chip-Apotheke" onclick="toggleEditCat('Apotheke')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Apotheke</button>
+                <button id="edit-chip-Sonstiges" onclick="toggleEditCat('Sonstiges')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Sonstiges</button>
             </div>
 
-            <input type="text" id="edit-text" class="w-full bg-black border border-zinc-800 text-stone-300 p-3 rounded-md text-sm mb-6 focus:outline-none focus:border-stone-500">
+            <div class="flex gap-2 mb-6">
+                <input type="number" id="edit-quantity" class="bg-black border border-zinc-800 text-stone-300 p-3 rounded-md w-1/4 text-center focus:outline-none focus:border-stone-500" min="1">
+                <input type="text" id="edit-text" class="w-3/4 bg-black border border-zinc-800 text-stone-300 p-3 rounded-md text-sm focus:outline-none focus:border-stone-500">
+            </div>
             
             <button onclick="saveEditItem()" class="w-full bg-stone-200 hover:bg-white text-black p-3 rounded-md font-medium transition-colors">Speichern</button>
         </div>
@@ -142,31 +152,23 @@
     <!-- ========================================== -->
     <div id="modal-meal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex justify-center items-center p-4">
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl w-full max-w-sm flex flex-col max-h-[80vh] shadow-2xl">
-            
-            <!-- Header -->
             <div class="p-4 border-b border-zinc-800 flex justify-between items-start shrink-0">
                 <h2 id="meal-modal-title" class="text-xl font-medium text-stone-200 pr-4">Gericht Name</h2>
                 <button onclick="closeMealModal()" class="text-zinc-500 hover:text-stone-300 mt-1 shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
-            
-            <!-- Zutaten Liste -->
             <div class="p-4 overflow-y-auto flex-grow" id="meal-ingredients-container">
-                <!-- Wird per JS befüllt -->
+                <!-- JS Fill -->
             </div>
-
-            <!-- Zutat hinzufügen & Sync Area -->
             <div class="p-4 bg-black border-t border-zinc-800 rounded-b-xl shrink-0">
                 <div class="flex gap-2 mb-5">
                     <input type="text" id="new-ingredient-input" class="flex-grow bg-zinc-900 border border-zinc-800 text-stone-300 p-2 rounded-md text-sm focus:outline-none focus:border-stone-500" placeholder="Zutat...">
-                    <button onclick="addIngredient()" class="bg-stone-200 text-black px-4 rounded-md font-medium text-sm transition-colors">+</button>
+                    <button onclick="addIngredient()" class="bg-stone-200 text-black px-4 rounded-md font-medium text-sm transition-colors">Hinzufügen</button>
                 </div>
-                
-                <button onclick="syncIngredients()" class="w-full bg-emerald-700/80 hover:bg-emerald-600 text-emerald-100 p-3 rounded-md font-medium transition-colors text-sm mb-3 border border-emerald-800">
+                <button onclick="syncIngredients()" class="w-full bg-stone-800 hover:bg-stone-700 text-stone-200 p-3 rounded-md font-medium transition-colors text-sm mb-3 border border-zinc-700">
                     Ausgewählte auf Einkaufsliste
                 </button>
-                
                 <button onclick="deleteCurrentMeal()" class="w-full text-center text-xs text-red-900 hover:text-red-600 uppercase tracking-widest font-semibold transition-colors">
                     Gericht löschen
                 </button>
@@ -201,15 +203,17 @@
         
         let currentPriority = 'normal';
         let currentTab = 'list';
-        
         let collapsedCategories = JSON.parse(localStorage.getItem('collapsed_cats')) || {};
+        
+        // Multi-Select Kategorien
+        let activeInputCats = ['Supermarkt'];
         
         // Modal states
         let editItemId = null;
         let editItemPrio = 'normal';
+        let editActiveCats = [];
         let currentMealId = null;
 
-        // Die Wochentage für den Planer
         const PLAN_DAYS = ["Ideenspeicher", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
         const CATEGORIES = ["Supermarkt", "Getränke", "Drogerie", "Action", "Bauhaus", "Apotheke", "Sonstiges"];
         const PRIO_WEIGHT = { 'important': 1, 'normal': 2, 'stock': 3 };
@@ -243,7 +247,6 @@
             checkAuth();
         }
 
-        // --- FIREBASE LOGIK ---
         function initFirebase() {
             if (!firebase.apps.length) {
                 firebase.initializeApp(firebaseConfig);
@@ -269,7 +272,6 @@
         // --- TAB NAVIGATION ---
         function switchTab(tab) {
             currentTab = tab;
-            
             const btnList = document.getElementById('tab-btn-list');
             const btnPlan = document.getElementById('tab-btn-plan');
             const viewList = document.getElementById('view-list');
@@ -293,6 +295,31 @@
             }
         }
 
+        // --- KATEGORIE CHIPS LOGIK ---
+        function toggleCat(cat) {
+            if (activeInputCats.includes(cat)) {
+                if (activeInputCats.length > 1) {
+                    activeInputCats = activeInputCats.filter(c => c !== cat);
+                }
+            } else {
+                activeInputCats.push(cat);
+            }
+            updateCatUI();
+        }
+
+        function updateCatUI() {
+            CATEGORIES.forEach(c => {
+                const btn = document.getElementById('chip-' + c);
+                if(btn) {
+                    if(activeInputCats.includes(c)) {
+                        btn.className = "shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-800 text-stone-200 border border-zinc-700 transition-colors";
+                    } else {
+                        btn.className = "shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors";
+                    }
+                }
+            });
+        }
+
         // --- EINKAUFSLISTE LOGIK ---
         function setPrio(prio) {
             currentPriority = prio;
@@ -310,17 +337,16 @@
 
         function addItem() {
             const input = document.getElementById('item-input');
-            const category = document.getElementById('category-select').value;
             const quantityInput = document.getElementById('quantity-input');
-            
             const text = input.value.trim();
             const quantity = parseInt(quantityInput.value) || 1;
 
             if (text === "") return;
 
+            // Arrays speichern, damit Mehrfachkategorien möglich sind
             listRef.push({
                 text: text,
-                category: category,
+                category: [...activeInputCats], 
                 quantity: quantity,
                 priority: currentPriority,
                 checked: false,
@@ -330,6 +356,8 @@
             input.value = "";
             quantityInput.value = "1";
             setPrio('normal');
+            activeInputCats = ['Supermarkt'];
+            updateCatUI();
             input.focus();
         }
 
@@ -361,6 +389,30 @@
         }
 
         // --- BEARBEITEN MODAL LOGIK ---
+        function toggleEditCat(cat) {
+            if (editActiveCats.includes(cat)) {
+                if (editActiveCats.length > 1) {
+                    editActiveCats = editActiveCats.filter(c => c !== cat);
+                }
+            } else {
+                editActiveCats.push(cat);
+            }
+            updateEditCatUI();
+        }
+
+        function updateEditCatUI() {
+            CATEGORIES.forEach(c => {
+                const btn = document.getElementById('edit-chip-' + c);
+                if(btn) {
+                    if(editActiveCats.includes(c)) {
+                        btn.className = "px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-800 text-stone-200 border border-zinc-700 transition-colors";
+                    } else {
+                        btn.className = "px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors";
+                    }
+                }
+            });
+        }
+
         function openEditModal(id, event) {
             event.stopPropagation();
             editItemId = id;
@@ -368,7 +420,11 @@
             
             document.getElementById('edit-text').value = item.text;
             document.getElementById('edit-quantity').value = item.quantity || 1;
-            document.getElementById('edit-category').value = item.category;
+            
+            // Abwärtskompatibilität, falls es noch Strings sind
+            editActiveCats = Array.isArray(item.category) ? [...item.category] : [item.category];
+            updateEditCatUI();
+            
             setEditPrio(item.priority || 'normal');
 
             document.getElementById('modal-edit-item').classList.remove('hidden');
@@ -399,14 +455,13 @@
             if(!editItemId) return;
             const text = document.getElementById('edit-text').value.trim();
             const qty = parseInt(document.getElementById('edit-quantity').value) || 1;
-            const cat = document.getElementById('edit-category').value;
             
             if(text === "") return;
 
             listRef.child(editItemId).update({
                 text: text,
                 quantity: qty,
-                category: cat,
+                category: [...editActiveCats],
                 priority: editItemPrio
             });
             
@@ -417,11 +472,7 @@
         function promptAddMeal(day) {
             const name = prompt(`Neues Gericht für ${day}:`);
             if (name && name.trim() !== "") {
-                mealRef.push({
-                    text: name.trim(),
-                    day: day,
-                    timestamp: Date.now()
-                });
+                mealRef.push({ text: name.trim(), day: day, timestamp: Date.now() });
             }
         }
 
@@ -444,10 +495,7 @@
             const text = input.value.trim();
             if(text === "") return;
 
-            mealRef.child(currentMealId).child('ingredients').push({
-                text: text,
-                syncSelected: true // Standardmäßig zum Einkaufen markiert
-            });
+            mealRef.child(currentMealId).child('ingredients').push({ text: text, syncSelected: true });
             input.value = "";
         }
 
@@ -462,9 +510,7 @@
         
         function deleteIngredient(ingId, event) {
             event.stopPropagation();
-            if(currentMealId && confirm("Zutat entfernen?")) {
-                mealRef.child(currentMealId).child('ingredients').child(ingId).remove();
-            }
+            if(currentMealId && confirm("Zutat entfernen?")) mealRef.child(currentMealId).child('ingredients').child(ingId).remove();
         }
 
         function deleteCurrentMeal() {
@@ -485,31 +531,23 @@
             let synced = 0;
             for (const [ingId, ing] of Object.entries(meal.ingredients)) {
                 if (ing.syncSelected) {
-                    // Auf Einkaufsliste setzen (Standard: Supermarkt, Normal)
                     listRef.push({
                         text: ing.text,
-                        category: "Supermarkt",
+                        category: ["Supermarkt"], // Array Format!
                         quantity: 1,
                         priority: "normal",
                         checked: false,
                         timestamp: Date.now()
                     });
-                    // Im Rezept den Haken entfernen, damit es nicht doppelt gesynct wird
                     mealRef.child(currentMealId).child('ingredients').child(ingId).update({ syncSelected: false });
                     synced++;
                 }
             }
             closeMealModal();
-            
-            // Kurzer Hinweis und Wechsel zum Tab
-            if(synced > 0) {
-                setTimeout(() => { switchTab('list'); }, 150);
-            }
+            if(synced > 0) setTimeout(() => { switchTab('list'); }, 150);
         }
 
-
         // --- RENDER FUNKTIONEN ---
-
         function renderList() {
             if (currentTab !== 'list') return;
             const container = document.getElementById('list-container');
@@ -518,7 +556,11 @@
 
             CATEGORIES.forEach(cat => {
                 const itemsInCat = Object.entries(shoppingList)
-                    .filter(([id, item]) => item.category === cat)
+                    .filter(([id, item]) => {
+                        // Array-Prüfung für Mehrfachkategorien
+                        const itemCats = Array.isArray(item.category) ? item.category : [item.category];
+                        return itemCats.includes(cat);
+                    })
                     .sort((a, b) => {
                         if (a[1].checked !== b[1].checked) return a[1].checked ? 1 : -1;
                         const prioA = PRIO_WEIGHT[a[1].priority || 'normal'];
@@ -529,27 +571,21 @@
 
                 if (itemsInCat.length > 0) {
                     itemsFound = true;
-                    
-                    // Zähler für noch offene Artikel berechnen
                     const openCount = itemsInCat.filter(([id, item]) => !item.checked).length;
                     const countText = openCount > 0 ? ` <span class="text-zinc-600 font-normal">(${openCount})</span>` : '';
-                    
                     const isCollapsed = collapsedCategories[cat];
                     const chevronClass = isCollapsed ? 'rotate-180' : '';
                     
                     html += `
                         <div onclick="toggleCategory('${cat}')" class="flex justify-between items-center cursor-pointer mt-6 mb-3 border-b border-zinc-800 pb-2 text-stone-400 select-none">
                             <h2 class="text-sm uppercase tracking-widest font-medium">${cat}${countText}</h2>
-                            <svg class="w-4 h-4 text-zinc-600 transform transition-transform duration-200 ${chevronClass}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                            </svg>
+                            <svg class="w-4 h-4 text-zinc-600 transform transition-transform duration-200 ${chevronClass}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </div>
                     `;
 
                     if (!isCollapsed) {
                         itemsInCat.forEach(([id, item]) => {
                             const prio = item.priority || 'normal';
-                            
                             let bgClass = "bg-zinc-900 border-zinc-800";
                             if (item.checked) bgClass = "bg-black border-zinc-900 opacity-40";
                             else if (prio === 'important') bgClass = "bg-red-950/20 border-red-900/40"; 
@@ -576,29 +612,22 @@
 
                             html += `
                                 <div class="flex items-center justify-between p-3 mb-2 border rounded-lg transition-all duration-200 ${bgClass}">
-                                    
                                     <div class="flex items-center w-full cursor-pointer pr-2" onclick="toggleItem('${id}', ${item.checked})">
-                                        <div class="w-5 h-5 border-2 rounded-md shrink-0 flex items-center justify-center mr-3 transition-colors ${checkClass}">
-                                            ${checkSvg}
-                                        </div>
+                                        <div class="w-5 h-5 border-2 rounded-md shrink-0 flex items-center justify-center mr-3 transition-colors ${checkClass}">${checkSvg}</div>
                                         <div class="flex items-center flex-wrap gap-y-1">
                                             ${prioBadge}
                                             ${qtyBadge}
                                             <span class="text-[15px] break-words ${textClass}">${item.text}</span>
                                         </div>
                                     </div>
-
                                     <div class="flex items-center shrink-0 border-l border-zinc-800/50 pl-1">
-                                        <!-- Edit Button -->
                                         <button onclick="openEditModal('${id}', event)" class="p-2 text-zinc-600 hover:text-stone-300 transition-colors focus:outline-none">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                                         </button>
-                                        <!-- Delete Button -->
                                         <button onclick="deleteSingleItem('${id}', event)" class="p-2 text-zinc-600 hover:text-red-500 transition-colors focus:outline-none">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                         </button>
                                     </div>
-
                                 </div>
                             `;
                         });
@@ -626,7 +655,7 @@
                     <div class="mb-6">
                         <div class="flex justify-between items-end border-b border-zinc-800 pb-2 mb-3">
                             <h2 class="text-sm uppercase tracking-widest font-medium text-stone-400">${day}</h2>
-                            <button onclick="promptAddMeal('${day}')" class="text-xs text-emerald-500 hover:text-emerald-400 uppercase tracking-widest font-bold flex items-center gap-1">
+                            <button onclick="promptAddMeal('${day}')" class="text-xs text-stone-400 hover:text-white uppercase tracking-widest font-bold flex items-center gap-1 transition-colors">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg>
                                 Gericht
                             </button>
@@ -654,7 +683,7 @@
         function renderMealIngredients() {
             if (!currentMealId) return;
             const meal = meals[currentMealId];
-            if (!meal) return; // Fallback falls gelöscht
+            if (!meal) return; 
 
             document.getElementById('meal-modal-title').textContent = meal.text;
             const container = document.getElementById('meal-ingredients-container');
@@ -664,16 +693,14 @@
                 const ings = Object.entries(meal.ingredients);
                 if (ings.length > 0) {
                     ings.forEach(([ingId, ing]) => {
-                        const checkClass = ing.syncSelected ? "bg-emerald-700 border-emerald-700" : "border-zinc-600 bg-zinc-900";
+                        const checkClass = ing.syncSelected ? "bg-stone-200 border-stone-200" : "border-zinc-600 bg-zinc-900";
                         const textClass = ing.syncSelected ? "text-stone-200 font-medium" : "text-zinc-500";
-                        const checkSvg = ing.syncSelected ? `<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>` : '';
+                        const checkSvg = ing.syncSelected ? `<svg class="w-3.5 h-3.5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>` : '';
                         
                         html += `
                             <div class="flex items-center justify-between p-2.5 mb-1.5 border border-zinc-800 rounded-lg transition-colors bg-black/50">
                                 <div class="flex items-center w-full cursor-pointer pr-2" onclick="toggleIngredient('${ingId}', ${ing.syncSelected})">
-                                    <div class="w-5 h-5 border rounded shrink-0 flex items-center justify-center mr-3 transition-colors ${checkClass}">
-                                        ${checkSvg}
-                                    </div>
+                                    <div class="w-5 h-5 border rounded shrink-0 flex items-center justify-center mr-3 transition-colors ${checkClass}">${checkSvg}</div>
                                     <span class="text-sm ${textClass}">${ing.text}</span>
                                 </div>
                                 <button onclick="deleteIngredient('${ingId}', event)" class="p-1 text-zinc-700 hover:text-red-500 transition-colors">
@@ -688,7 +715,6 @@
             } else {
                 html = '<p class="text-sm text-zinc-500 italic">Noch keine Zutaten eingetragen.</p>';
             }
-
             container.innerHTML = html;
         }
 
