@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Einkaufsliste & Wochenplan</title>
+    <title>Haushalt & Wochenplan</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -13,12 +13,9 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 
     <style>
-        /* Dynamische Höhe für mobile Browser-Leisten */
         body { overscroll-behavior-y: contain; background-color: #000000; }
         .hidden { display: none !important; }
         .modal-open { overflow: hidden; }
-        
-        /* Unsichtbare Scrollbar für die horizontalen Chips */
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
@@ -36,20 +33,20 @@
     </div>
 
     <!-- SCREEN: MAIN APP -->
-    <!-- h-full und flex-col sorgen für perfekte Bildschirmaufteilung ohne absolute Positionierung -->
     <div id="screen-main" class="hidden w-full max-w-md mx-auto bg-black h-full flex flex-col border-x border-zinc-900">
         
-        <!-- Header & Tabs (Immer oben, fixe Höhe) -->
+        <!-- Header & Tabs -->
         <div class="bg-black pt-4 px-4 pb-2 shrink-0 border-b border-zinc-800 z-10">
             <div class="flex justify-between items-center mb-4">
                 <h1 class="text-xl font-medium tracking-widest text-stone-200 uppercase text-sm">Haushalt</h1>
                 <button onclick="doLogout()" class="text-xs text-zinc-500 hover:text-stone-300 transition-colors uppercase tracking-wider">Abmelden</button>
             </div>
             
-            <!-- Tab Navigation -->
-            <div class="flex bg-zinc-900 p-1 rounded-lg border border-zinc-800">
-                <button id="tab-btn-list" onclick="switchTab('list')" class="flex-1 py-2 text-xs uppercase tracking-widest font-medium rounded-md bg-zinc-800 text-stone-200 shadow-sm transition-all">Einkauf</button>
-                <button id="tab-btn-plan" onclick="switchTab('plan')" class="flex-1 py-2 text-xs uppercase tracking-widest font-medium rounded-md text-zinc-500 hover:text-stone-300 transition-all">Wochenplan</button>
+            <!-- Tab Navigation (jetzt 3 Tabs) -->
+            <div class="flex bg-zinc-900 p-1 rounded-lg border border-zinc-800 gap-1">
+                <button id="tab-btn-list" onclick="switchTab('list')" class="flex-1 py-2 text-[10px] sm:text-xs uppercase tracking-widest font-medium rounded-md bg-zinc-800 text-stone-200 shadow-sm transition-all">Einkauf</button>
+                <button id="tab-btn-important" onclick="switchTab('important')" class="flex-1 py-2 text-[10px] sm:text-xs uppercase tracking-widest font-medium rounded-md text-zinc-500 hover:text-stone-300 transition-all bg-transparent">Wichtig</button>
+                <button id="tab-btn-plan" onclick="switchTab('plan')" class="flex-1 py-2 text-[10px] sm:text-xs uppercase tracking-widest font-medium rounded-md text-zinc-500 hover:text-stone-300 transition-all bg-transparent">Planer</button>
             </div>
         </div>
 
@@ -58,22 +55,18 @@
         <!-- ========================================== -->
         <div id="view-list" class="flex-grow flex flex-col overflow-hidden">
             
-            <!-- Scrollbarer Listen-Bereich -->
             <div class="flex-grow overflow-y-auto p-4" id="list-container">
                 <p class="text-center text-zinc-600 mt-10 text-sm tracking-wide">Daten werden geladen...</p>
             </div>
 
-            <!-- Eingabe-Bereich (Unten fixiert durch Flexbox, nicht mehr absolute!) -->
             <div class="shrink-0 bg-black border-t border-zinc-800 p-4 pb-6 shadow-[0_-10px_20px_rgba(0,0,0,0.5)]">
                 
-                <!-- Priorität-Schalter -->
                 <div class="flex gap-2 mb-3">
                     <button id="btn-prio-normal" onclick="setPrio('normal')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-zinc-800 text-stone-200 border border-zinc-700">Normal</button>
                     <button id="btn-prio-important" onclick="setPrio('important')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800">Wichtig (!)</button>
                     <button id="btn-prio-stock" onclick="setPrio('stock')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800">Vorrat (V)</button>
                 </div>
 
-                <!-- Kategorie-Chips (Horizontal scrollbar, Mehrfachauswahl möglich) -->
                 <div class="flex gap-2 mb-3 overflow-x-auto hide-scrollbar pb-1" id="input-category-chips">
                     <button id="chip-Supermarkt" onclick="toggleCat('Supermarkt')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-800 text-stone-200 border border-zinc-700 transition-colors">Supermarkt</button>
                     <button id="chip-Getränke" onclick="toggleCat('Getränke')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors">Getränke</button>
@@ -84,13 +77,11 @@
                     <button id="chip-Sonstiges" onclick="toggleCat('Sonstiges')" class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors">Sonstiges</button>
                 </div>
 
-                <!-- Eingabefelder -->
                 <div class="flex gap-2 mb-3">
                     <input type="number" id="quantity-input" class="bg-zinc-900 border border-zinc-800 text-stone-300 p-2 rounded-md w-1/5 text-center focus:outline-none focus:border-stone-500" value="1" min="1">
                     <input type="text" id="item-input" class="bg-zinc-900 border border-zinc-800 text-stone-300 placeholder-zinc-600 p-2 rounded-md w-4/5 text-sm focus:outline-none focus:border-stone-500" placeholder="Was fehlt?">
                 </div>
 
-                <!-- Buttons -->
                 <div class="flex gap-2 mb-1">
                     <button onclick="addItem()" class="w-2/3 bg-stone-200 hover:bg-white text-black p-2.5 rounded-md font-medium transition-colors">Auf die Liste</button>
                     <button onclick="clearChecked()" class="w-1/3 bg-black hover:bg-zinc-900 text-zinc-400 p-2.5 rounded-md font-medium text-sm border border-zinc-800 transition-colors">Aufräumen</button>
@@ -99,7 +90,16 @@
         </div>
 
         <!-- ========================================== -->
-        <!-- TAB 2: WOCHENPLAN -->
+        <!-- TAB 2: WICHTIG (Zusammenfassung) -->
+        <!-- ========================================== -->
+        <div id="view-important" class="hidden flex-grow flex flex-col overflow-hidden">
+            <div class="flex-grow overflow-y-auto p-4" id="important-container">
+                <!-- Wird per JS befüllt -->
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: WOCHENPLAN -->
         <!-- ========================================== -->
         <div id="view-plan" class="hidden flex-grow flex flex-col overflow-hidden">
             <div class="flex-grow overflow-y-auto p-4" id="plan-container">
@@ -127,7 +127,6 @@
                 <button id="edit-prio-stock" onclick="setEditPrio('stock')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all border">Vorrat</button>
             </div>
 
-            <!-- Modal Kategorien -->
             <div class="flex flex-wrap gap-2 mb-4" id="edit-category-chips">
                 <button id="edit-chip-Supermarkt" onclick="toggleEditCat('Supermarkt')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Supermarkt</button>
                 <button id="edit-chip-Getränke" onclick="toggleEditCat('Getränke')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors">Getränke</button>
@@ -153,8 +152,14 @@
     <div id="modal-meal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex justify-center items-center p-4">
         <div class="bg-zinc-900 border border-zinc-800 rounded-xl w-full max-w-sm flex flex-col max-h-[80vh] shadow-2xl">
             <div class="p-4 border-b border-zinc-800 flex justify-between items-start shrink-0">
-                <h2 id="meal-modal-title" class="text-xl font-medium text-stone-200 pr-4">Gericht Name</h2>
-                <button onclick="closeMealModal()" class="text-zinc-500 hover:text-stone-300 mt-1 shrink-0">
+                <h2 id="meal-modal-title" class="text-xl font-medium text-stone-200 pr-2 flex-grow">Gericht Name</h2>
+                
+                <!-- Bearbeiten Button fürs Gericht -->
+                <button onclick="editCurrentMealName()" class="text-zinc-500 hover:text-stone-300 mt-1 mr-4 shrink-0 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                </button>
+                
+                <button onclick="closeMealModal()" class="text-zinc-500 hover:text-stone-300 mt-1 shrink-0 transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
@@ -205,10 +210,7 @@
         let currentTab = 'list';
         let collapsedCategories = JSON.parse(localStorage.getItem('collapsed_cats')) || {};
         
-        // Multi-Select Kategorien
         let activeInputCats = ['Supermarkt'];
-        
-        // Modal states
         let editItemId = null;
         let editItemPrio = 'normal';
         let editActiveCats = [];
@@ -256,6 +258,7 @@
                 listRef.on('value', (snapshot) => {
                     shoppingList = snapshot.val() || {};
                     if(currentTab === 'list') renderList();
+                    if(currentTab === 'important') renderImportant();
                 });
 
                 mealRef = db.ref('meals_production');
@@ -273,24 +276,30 @@
         function switchTab(tab) {
             currentTab = tab;
             const btnList = document.getElementById('tab-btn-list');
+            const btnImp = document.getElementById('tab-btn-important');
             const btnPlan = document.getElementById('tab-btn-plan');
+            
             const viewList = document.getElementById('view-list');
+            const viewImp = document.getElementById('view-important');
             const viewPlan = document.getElementById('view-plan');
 
-            const activeClass = "flex-1 py-2 text-xs uppercase tracking-widest font-medium rounded-md bg-zinc-800 text-stone-200 shadow-sm transition-all";
-            const inactiveClass = "flex-1 py-2 text-xs uppercase tracking-widest font-medium rounded-md text-zinc-500 hover:text-stone-300 transition-all bg-transparent";
+            const activeClass = "flex-1 py-2 text-[10px] sm:text-xs uppercase tracking-widest font-medium rounded-md bg-zinc-800 text-stone-200 shadow-sm transition-all";
+            const inactiveClass = "flex-1 py-2 text-[10px] sm:text-xs uppercase tracking-widest font-medium rounded-md text-zinc-500 hover:text-stone-300 transition-all bg-transparent";
+
+            [btnList, btnImp, btnPlan].forEach(b => b.className = inactiveClass);
+            [viewList, viewImp, viewPlan].forEach(v => v.classList.add('hidden'));
 
             if (tab === 'list') {
                 btnList.className = activeClass;
-                btnPlan.className = inactiveClass;
                 viewList.classList.remove('hidden');
-                viewPlan.classList.add('hidden');
                 renderList();
+            } else if (tab === 'important') {
+                btnImp.className = activeClass;
+                viewImp.classList.remove('hidden');
+                renderImportant();
             } else {
                 btnPlan.className = activeClass;
-                btnList.className = inactiveClass;
                 viewPlan.classList.remove('hidden');
-                viewList.classList.add('hidden');
                 renderPlan();
             }
         }
@@ -298,9 +307,7 @@
         // --- KATEGORIE CHIPS LOGIK ---
         function toggleCat(cat) {
             if (activeInputCats.includes(cat)) {
-                if (activeInputCats.length > 1) {
-                    activeInputCats = activeInputCats.filter(c => c !== cat);
-                }
+                if (activeInputCats.length > 1) activeInputCats = activeInputCats.filter(c => c !== cat);
             } else {
                 activeInputCats.push(cat);
             }
@@ -311,11 +318,9 @@
             CATEGORIES.forEach(c => {
                 const btn = document.getElementById('chip-' + c);
                 if(btn) {
-                    if(activeInputCats.includes(c)) {
-                        btn.className = "shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-800 text-stone-200 border border-zinc-700 transition-colors";
-                    } else {
-                        btn.className = "shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors";
-                    }
+                    btn.className = activeInputCats.includes(c) 
+                        ? "shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-800 text-stone-200 border border-zinc-700 transition-colors" 
+                        : "shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors";
                 }
             });
         }
@@ -343,7 +348,6 @@
 
             if (text === "") return;
 
-            // Arrays speichern, damit Mehrfachkategorien möglich sind
             listRef.push({
                 text: text,
                 category: [...activeInputCats], 
@@ -391,9 +395,7 @@
         // --- BEARBEITEN MODAL LOGIK ---
         function toggleEditCat(cat) {
             if (editActiveCats.includes(cat)) {
-                if (editActiveCats.length > 1) {
-                    editActiveCats = editActiveCats.filter(c => c !== cat);
-                }
+                if (editActiveCats.length > 1) editActiveCats = editActiveCats.filter(c => c !== cat);
             } else {
                 editActiveCats.push(cat);
             }
@@ -404,11 +406,9 @@
             CATEGORIES.forEach(c => {
                 const btn = document.getElementById('edit-chip-' + c);
                 if(btn) {
-                    if(editActiveCats.includes(c)) {
-                        btn.className = "px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-800 text-stone-200 border border-zinc-700 transition-colors";
-                    } else {
-                        btn.className = "px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors";
-                    }
+                    btn.className = editActiveCats.includes(c)
+                        ? "px-3 py-1.5 rounded-md text-xs font-medium bg-zinc-800 text-stone-200 border border-zinc-700 transition-colors"
+                        : "px-3 py-1.5 rounded-md text-xs font-medium bg-black text-zinc-500 border border-zinc-800 transition-colors";
                 }
             });
         }
@@ -421,10 +421,8 @@
             document.getElementById('edit-text').value = item.text;
             document.getElementById('edit-quantity').value = item.quantity || 1;
             
-            // Abwärtskompatibilität, falls es noch Strings sind
             editActiveCats = Array.isArray(item.category) ? [...item.category] : [item.category];
             updateEditCatUI();
-            
             setEditPrio(item.priority || 'normal');
 
             document.getElementById('modal-edit-item').classList.remove('hidden');
@@ -464,7 +462,6 @@
                 category: [...editActiveCats],
                 priority: editItemPrio
             });
-            
             closeEditModal();
         }
 
@@ -473,6 +470,15 @@
             const name = prompt(`Neues Gericht für ${day}:`);
             if (name && name.trim() !== "") {
                 mealRef.push({ text: name.trim(), day: day, timestamp: Date.now() });
+            }
+        }
+        
+        function editCurrentMealName() {
+            if(!currentMealId) return;
+            const meal = meals[currentMealId];
+            const newName = prompt("Gericht umbenennen:", meal.text);
+            if (newName && newName.trim() !== "" && newName !== meal.text) {
+                mealRef.child(currentMealId).update({ text: newName.trim() });
             }
         }
 
@@ -508,6 +514,16 @@
             mealRef.child(currentMealId).child('ingredients').child(ingId).update({ syncSelected: !currentStatus });
         }
         
+        function editIngredientName(ingId, event) {
+            event.stopPropagation();
+            if(!currentMealId) return;
+            const ing = meals[currentMealId].ingredients[ingId];
+            const newName = prompt("Zutat umbenennen:", ing.text);
+            if (newName && newName.trim() !== "" && newName !== ing.text) {
+                mealRef.child(currentMealId).child('ingredients').child(ingId).update({ text: newName.trim() });
+            }
+        }
+        
         function deleteIngredient(ingId, event) {
             event.stopPropagation();
             if(currentMealId && confirm("Zutat entfernen?")) mealRef.child(currentMealId).child('ingredients').child(ingId).remove();
@@ -533,7 +549,7 @@
                 if (ing.syncSelected) {
                     listRef.push({
                         text: ing.text,
-                        category: ["Supermarkt"], // Array Format!
+                        category: ["Supermarkt"], 
                         quantity: 1,
                         priority: "normal",
                         checked: false,
@@ -548,6 +564,54 @@
         }
 
         // --- RENDER FUNKTIONEN ---
+        function generateItemHTML(id, item) {
+            const prio = item.priority || 'normal';
+            let bgClass = "bg-zinc-900 border-zinc-800";
+            if (item.checked) bgClass = "bg-black border-zinc-900 opacity-40";
+            else if (prio === 'important') bgClass = "bg-red-950/20 border-red-900/40"; 
+            
+            const checkClass = item.checked ? "bg-emerald-800 border-emerald-800" : "border-zinc-700 bg-zinc-900";
+            const textClass = item.checked ? "line-through text-zinc-600" : "text-stone-300 font-light";
+            
+            let prioBadge = '';
+            if (prio === 'important') {
+                const pClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-red-950 text-red-400 border-red-900/50";
+                prioBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${pClass}">WICHTIG</span>`;
+            } else if (prio === 'stock') {
+                const pClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-amber-950 text-amber-500 border-amber-900/50";
+                prioBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${pClass}">VORRAT</span>`;
+            }
+
+            let qtyBadge = '';
+            if (item.quantity && item.quantity > 1) {
+                const qtyClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-zinc-800 text-stone-400 border-zinc-700";
+                qtyBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${qtyClass}">${item.quantity}x</span>`;
+            }
+
+            let checkSvg = item.checked ? `<svg class="w-3.5 h-3.5 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>` : '';
+
+            return `
+                <div class="flex items-center justify-between p-3 mb-2 border rounded-lg transition-all duration-200 ${bgClass}">
+                    <div class="flex items-center w-full cursor-pointer pr-2" onclick="toggleItem('${id}', ${item.checked})">
+                        <div class="w-5 h-5 border-2 rounded-md shrink-0 flex items-center justify-center mr-3 transition-colors ${checkClass}">${checkSvg}</div>
+                        <div class="flex items-center flex-wrap gap-y-1">
+                            ${prioBadge}
+                            ${qtyBadge}
+                            <span class="text-[15px] break-words ${textClass}">${item.text}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center shrink-0 border-l border-zinc-800/50 pl-1">
+                        <button onclick="openEditModal('${id}', event)" class="p-2 text-zinc-600 hover:text-stone-300 transition-colors focus:outline-none">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                        </button>
+                        <button onclick="deleteSingleItem('${id}', event)" class="p-2 text-zinc-600 hover:text-red-500 transition-colors focus:outline-none">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderList() {
             if (currentTab !== 'list') return;
             const container = document.getElementById('list-container');
@@ -557,7 +621,6 @@
             CATEGORIES.forEach(cat => {
                 const itemsInCat = Object.entries(shoppingList)
                     .filter(([id, item]) => {
-                        // Array-Prüfung für Mehrfachkategorien
                         const itemCats = Array.isArray(item.category) ? item.category : [item.category];
                         return itemCats.includes(cat);
                     })
@@ -585,51 +648,7 @@
 
                     if (!isCollapsed) {
                         itemsInCat.forEach(([id, item]) => {
-                            const prio = item.priority || 'normal';
-                            let bgClass = "bg-zinc-900 border-zinc-800";
-                            if (item.checked) bgClass = "bg-black border-zinc-900 opacity-40";
-                            else if (prio === 'important') bgClass = "bg-red-950/20 border-red-900/40"; 
-                            
-                            const checkClass = item.checked ? "bg-emerald-800 border-emerald-800" : "border-zinc-700 bg-zinc-900";
-                            const textClass = item.checked ? "line-through text-zinc-600" : "text-stone-300 font-light";
-                            
-                            let prioBadge = '';
-                            if (prio === 'important') {
-                                const pClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-red-950 text-red-400 border-red-900/50";
-                                prioBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${pClass}">WICHTIG</span>`;
-                            } else if (prio === 'stock') {
-                                const pClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-amber-950 text-amber-500 border-amber-900/50";
-                                prioBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${pClass}">VORRAT</span>`;
-                            }
-
-                            let qtyBadge = '';
-                            if (item.quantity && item.quantity > 1) {
-                                const qtyClass = item.checked ? "bg-black text-zinc-700 border-zinc-800" : "bg-zinc-800 text-stone-400 border-zinc-700";
-                                qtyBadge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded mr-2 shrink-0 border ${qtyClass}">${item.quantity}x</span>`;
-                            }
-
-                            let checkSvg = item.checked ? `<svg class="w-3.5 h-3.5 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>` : '';
-
-                            html += `
-                                <div class="flex items-center justify-between p-3 mb-2 border rounded-lg transition-all duration-200 ${bgClass}">
-                                    <div class="flex items-center w-full cursor-pointer pr-2" onclick="toggleItem('${id}', ${item.checked})">
-                                        <div class="w-5 h-5 border-2 rounded-md shrink-0 flex items-center justify-center mr-3 transition-colors ${checkClass}">${checkSvg}</div>
-                                        <div class="flex items-center flex-wrap gap-y-1">
-                                            ${prioBadge}
-                                            ${qtyBadge}
-                                            <span class="text-[15px] break-words ${textClass}">${item.text}</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-center shrink-0 border-l border-zinc-800/50 pl-1">
-                                        <button onclick="openEditModal('${id}', event)" class="p-2 text-zinc-600 hover:text-stone-300 transition-colors focus:outline-none">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                                        </button>
-                                        <button onclick="deleteSingleItem('${id}', event)" class="p-2 text-zinc-600 hover:text-red-500 transition-colors focus:outline-none">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                        </button>
-                                    </div>
-                                </div>
-                            `;
+                            html += generateItemHTML(id, item);
                         });
                     }
                 }
@@ -637,6 +656,43 @@
 
             if (!itemsFound) {
                 html = '<div class="text-center text-zinc-600 mt-10 text-sm tracking-wide">Die Liste ist aktuell leer.</div>';
+            }
+            container.innerHTML = html;
+        }
+
+        function renderImportant() {
+            if (currentTab !== 'important') return;
+            const container = document.getElementById('important-container');
+            let html = '';
+            let itemsFound = false;
+
+            CATEGORIES.forEach(cat => {
+                const importantItems = Object.entries(shoppingList)
+                    .filter(([id, item]) => {
+                        const itemCats = Array.isArray(item.category) ? item.category : [item.category];
+                        // Zeige alle wichtigen Artikel dieser Kategorie
+                        return itemCats.includes(cat) && item.priority === 'important';
+                    })
+                    .sort((a, b) => {
+                        if (a[1].checked !== b[1].checked) return a[1].checked ? 1 : -1;
+                        return a[1].text.localeCompare(b[1].text, 'de');
+                    });
+
+                if (importantItems.length > 0) {
+                    itemsFound = true;
+                    html += `
+                        <div class="mt-6 mb-3 border-b border-zinc-800 pb-2 text-stone-400 select-none">
+                            <h2 class="text-sm uppercase tracking-widest font-medium">${cat}</h2>
+                        </div>
+                    `;
+                    importantItems.forEach(([id, item]) => {
+                        html += generateItemHTML(id, item);
+                    });
+                }
+            });
+
+            if (!itemsFound) {
+                html = '<div class="text-center text-zinc-600 mt-10 text-sm tracking-wide">Es gibt aktuell keine als "Wichtig" markierten Einträge.</div>';
             }
             container.innerHTML = html;
         }
@@ -703,9 +759,14 @@
                                     <div class="w-5 h-5 border rounded shrink-0 flex items-center justify-center mr-3 transition-colors ${checkClass}">${checkSvg}</div>
                                     <span class="text-sm ${textClass}">${ing.text}</span>
                                 </div>
-                                <button onclick="deleteIngredient('${ingId}', event)" class="p-1 text-zinc-700 hover:text-red-500 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                                </button>
+                                <div class="flex items-center shrink-0 border-l border-zinc-800/50 pl-1">
+                                    <button onclick="editIngredientName('${ingId}', event)" class="p-1.5 text-zinc-600 hover:text-stone-300 transition-colors focus:outline-none">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                    </button>
+                                    <button onclick="deleteIngredient('${ingId}', event)" class="p-1.5 text-zinc-600 hover:text-red-500 transition-colors focus:outline-none">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                    </button>
+                                </div>
                             </div>
                         `;
                     });
