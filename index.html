@@ -119,8 +119,9 @@
             <div class="shrink-0 bg-black border-t border-zinc-800 p-4 pb-6 shadow-[0_-10px_20px_rgba(0,0,0,0.5)]">
                 <!-- Person Auswahl -->
                 <div class="flex gap-2 mb-3">
-                    <button id="btn-gift-julia" onclick="setGiftRecipient('Julia')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-zinc-800 text-stone-200 border border-zinc-700">Für Julia</button>
-                    <button id="btn-gift-daniel" onclick="setGiftRecipient('Daniel')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800">Für Daniel</button>
+                    <button id="btn-gift-julia" onclick="setGiftRecipient('Julia')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-zinc-800 text-stone-200 border border-zinc-700">Julia</button>
+                    <button id="btn-gift-daniel" onclick="setGiftRecipient('Daniel')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800">Daniel</button>
+                    <button id="btn-gift-pia" onclick="setGiftRecipient('Pia')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800">Pia</button>
                 </div>
 
                 <!-- Wunsch -->
@@ -187,8 +188,9 @@
             </div>
 
             <div class="flex gap-2 mb-4">
-                <button id="edit-gift-julia" onclick="setEditGiftRecipient('Julia')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all border">Für Julia</button>
-                <button id="edit-gift-daniel" onclick="setEditGiftRecipient('Daniel')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all border">Für Daniel</button>
+                <button id="edit-gift-julia" onclick="setEditGiftRecipient('Julia')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all border">Julia</button>
+                <button id="edit-gift-daniel" onclick="setEditGiftRecipient('Daniel')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all border">Daniel</button>
+                <button id="edit-gift-pia" onclick="setEditGiftRecipient('Pia')" class="flex-1 py-1.5 rounded-md text-xs font-medium transition-all border">Pia</button>
             </div>
 
             <input type="text" id="edit-gift-title" class="w-full bg-black border border-zinc-800 text-stone-300 p-3 rounded-md text-sm mb-3 focus:outline-none focus:border-stone-500" placeholder="Geschenkwunsch...">
@@ -237,7 +239,7 @@
         let editGiftRecipient = 'Julia';
 
         const CATEGORIES = ["Supermarkt", "Getränke", "Drogerie", "Action", "Bauhaus", "Apotheke", "Sonstiges"];
-        const GIFT_RECIPIENTS = ["Julia", "Daniel"];
+        const GIFT_RECIPIENTS = ["Julia", "Daniel", "Pia"];
         const PRIO_WEIGHT = { 'important': 1, 'normal': 2, 'stock': 3 };
 
         // --- INIT & AUTH ---
@@ -502,12 +504,12 @@
         // --- GESCHENKE LOGIK ---
         function setGiftRecipient(recipient) {
             currentGiftRecipient = recipient;
-            const btnJulia = document.getElementById('btn-gift-julia');
-            const btnDaniel = document.getElementById('btn-gift-daniel');
             const active = "flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-zinc-800 text-stone-200 border border-zinc-700";
             const inactive = "flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800";
-            btnJulia.className = recipient === 'Julia' ? active : inactive;
-            btnDaniel.className = recipient === 'Daniel' ? active : inactive;
+            GIFT_RECIPIENTS.forEach(person => {
+                const btn = document.getElementById('btn-gift-' + person.toLowerCase());
+                if (btn) btn.className = person === recipient ? active : inactive;
+            });
         }
 
         function addGift() {
@@ -546,12 +548,12 @@
 
         function setEditGiftRecipient(recipient) {
             editGiftRecipient = recipient;
-            const btnJulia = document.getElementById('edit-gift-julia');
-            const btnDaniel = document.getElementById('edit-gift-daniel');
             const active = "flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-zinc-800 text-stone-200 border border-zinc-700";
             const inactive = "flex-1 py-1.5 rounded-md text-xs font-medium transition-all bg-black text-zinc-500 border border-zinc-800";
-            btnJulia.className = recipient === 'Julia' ? active : inactive;
-            btnDaniel.className = recipient === 'Daniel' ? active : inactive;
+            GIFT_RECIPIENTS.forEach(person => {
+                const btn = document.getElementById('edit-gift-' + person.toLowerCase());
+                if (btn) btn.className = person === recipient ? active : inactive;
+            });
         }
 
         function openEditGiftModal(id, event) {
